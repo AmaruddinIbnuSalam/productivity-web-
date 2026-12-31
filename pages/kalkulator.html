@@ -5,43 +5,299 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kalkulator Ilmiah — AcakKelompok</title>
+  <meta name="description"
+    content="Kalkulator ilmiah bergaya Desmos yang berjalan 100% lokal tanpa API key: trigonometri, logaritma, akar, faktorial, kombinasi, dan riwayat perhitungan." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/css/styles.css" />
   <script>
     document.documentElement.setAttribute('data-theme', localStorage.getItem('acak_kelompok_theme_v1') || 'light');
   </script>
   <style>
+    body {
+      font-family: 'Inter', var(--font-sans);
+    }
+
     .calc-main {
-      max-width: 1000px;
+      max-width: 760px;
       width: 100%;
       margin: 0 auto;
-      padding: 24px;
+      padding: 20px 20px 48px;
+      flex: 1;
     }
 
-    .calc-card {
+    .desmos-shell {
       background: var(--bg-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg, 14px);
-      padding: 16px;
-      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
     }
 
-    #calculator {
-      width: 100%;
-      height: 560px;
-      min-height: 420px;
+    /* Tape / Expression History */
+    .desmos-history {
+      min-height: 180px;
+      max-height: 270px;
+      overflow-y: auto;
+      background: var(--bg-page);
+      border-bottom: 1px solid var(--border-color);
     }
 
-    @media (max-width: 640px) {
+    .desmos-empty {
+      padding: 52px 20px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .desmos-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--bg-surface);
+    }
+
+    .desmos-row:last-child {
+      border-bottom: none;
+    }
+
+    .desmos-row-expr {
+      flex: 1;
+      text-align: left;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      padding: 4px 0;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .desmos-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .desmos-row-res {
+      border: none;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .desmos-row-res.is-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      cursor: default;
+    }
+
+    .desmos-row-del {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .desmos-row-del:hover {
+      background: var(--bg-subtle);
+      color: var(--danger);
+    }
+
+    /* Active Expression Row */
+    .desmos-active-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .desmos-active-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 1.25rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .desmos-active-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 1rem;
+    }
+
+    .desmos-live-output {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .desmos-live-output.is-error {
+      font-size: 0.84rem;
+      color: var(--danger);
+    }
+
+    /* Toolbar above keypad (main / func + DEG / RAD + Clear) */
+    .desmos-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .desmos-seg-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+
+    .desmos-seg-btn {
+      min-height: 32px;
+      padding: 4px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .desmos-seg-btn.is-active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .desmos-toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Keypad Grid */
+    .desmos-keypad {
+      padding: 12px;
+      background: var(--bg-subtle);
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .desmos-keypad-func {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .desmos-key {
+      min-height: 46px;
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.96rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .desmos-key:hover {
+      background: var(--bg-hover);
+    }
+
+    .desmos-key:active {
+      transform: scale(0.97);
+    }
+
+    .desmos-key:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .desmos-key-fn {
+      background: var(--bg-page);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    .desmos-key-op {
+      background: var(--bg-page);
+      color: var(--accent-text);
+      font-size: 1.05rem;
+    }
+
+    .desmos-key-enter {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-size: 1.15rem;
+    }
+
+    .desmos-key-enter:hover {
+      background: var(--accent-hover);
+    }
+
+    @media (max-width: 600px) {
       .calc-main {
-        padding: 14px;
+        padding: 12px 12px 32px;
       }
 
-      #calculator {
-        height: 480px;
+      .desmos-keypad {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        padding: 10px;
+      }
+
+      .desmos-keypad-func {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .desmos-key {
+        min-height: 44px;
+        font-size: 0.9rem;
       }
     }
   </style>
@@ -49,11 +305,11 @@
 
 <body>
   <div class="app-shell">
-    <header class="topbar">
-      <div class="topbar-inner">
+    <header class="pill-nav-wrap">
+      <div class="pill-nav">
         <div class="brand">
           <div class="brand-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round">
               <rect x="4" y="2" width="16" height="20" rx="2" />
               <line x1="8" y1="6" x2="16" y2="6" />
@@ -69,12 +325,19 @@
           </div>
           <div>
             <h1 class="brand-title">Kalkulator Ilmiah</h1>
-            <p class="brand-subtitle">Didukung oleh Desmos Scientific Calculator</p>
+            <p class="brand-subtitle">Mode Offline — Tanpa API Key</p>
           </div>
         </div>
 
+        <nav class="pill-nav-links" aria-label="Navigasi Alat Produktivitas">
+          <a href="../dashboard.html" class="pill-nav-link">Dashboard</a>
+          <a href="acak-kelompok.html" class="pill-nav-link">Bagi Kelompok</a>
+          <a href="spin.html" class="pill-nav-link">Spin</a>
+          <a href="kalkulator.html" class="pill-nav-link is-active" aria-current="page">Kalkulator</a>
+          <a href="../rapidok/index.html" class="pill-nav-link">RapiDok</a>
+        </nav>
+
         <div class="topbar-actions">
-          <a href="../dashboard.html" class="btn btn-secondary btn-sm">← Kembali ke Dashboard</a>
           <button type="button" id="btn-calc-theme" class="btn btn-ghost btn-icon" aria-label="Ganti tema gelap/terang"
             title="Ganti tema">
             <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -99,71 +362,143 @@
     </header>
 
     <main class="calc-main">
-      <div class="calc-card">
-        <div id="calculator"></div>
-      </div>
+      <section class="desmos-shell" aria-label="Kalkulator Ilmiah">
+        <div id="calc-history" class="desmos-history" aria-live="polite"></div>
+
+        <div class="desmos-active-bar">
+          <input type="text" id="calc-active-input" class="desmos-active-input"
+            placeholder="Ketik ekspresi, misal: sin(45) + √(16)" aria-label="Input ekspresi matematika"
+            autocomplete="off" spellcheck="false" />
+          <div id="calc-live-output" class="desmos-live-output" aria-live="polite"></div>
+        </div>
+
+        <div class="desmos-toolbar">
+          <div class="desmos-seg-group" role="group" aria-label="Tab papan tombol">
+            <button type="button" class="desmos-seg-btn is-active" data-keypad-tab="main">main</button>
+            <button type="button" class="desmos-seg-btn" data-keypad-tab="func">func</button>
+          </div>
+
+          <div class="desmos-toolbar-right">
+            <div class="desmos-seg-group" role="group" aria-label="Satuan sudut">
+              <button type="button" class="desmos-seg-btn is-active" data-angle="DEG">DEG</button>
+              <button type="button" class="desmos-seg-btn" data-angle="RAD">RAD</button>
+            </div>
+            <button type="button" id="btn-clear-active" class="btn btn-ghost btn-sm">C</button>
+            <button type="button" id="btn-clear-all" class="btn btn-secondary btn-sm">Clear All</button>
+          </div>
+        </div>
+
+        <!-- Main Keypad (Desmos Scientific Layout) -->
+        <div id="keypad-main" class="desmos-keypad">
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="^2">a²</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="^">aᵇ</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="abs(">|a|</button>
+          <button type="button" class="desmos-key" data-insert="7">7</button>
+          <button type="button" class="desmos-key" data-insert="8">8</button>
+          <button type="button" class="desmos-key" data-insert="9">9</button>
+          <button type="button" class="desmos-key desmos-key-op" data-insert="÷">÷</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="√(">√</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="nthroot(">ⁿ√</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="π">π</button>
+          <button type="button" class="desmos-key" data-insert="4">4</button>
+          <button type="button" class="desmos-key" data-insert="5">5</button>
+          <button type="button" class="desmos-key" data-insert="6">6</button>
+          <button type="button" class="desmos-key desmos-key-op" data-insert="×">×</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="sin(">sin</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="cos(">cos</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="tan(">tan</button>
+          <button type="button" class="desmos-key" data-insert="1">1</button>
+          <button type="button" class="desmos-key" data-insert="2">2</button>
+          <button type="button" class="desmos-key" data-insert="3">3</button>
+          <button type="button" class="desmos-key desmos-key-op" data-insert="−">−</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="(">(</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert=")">)</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="%">%</button>
+          <button type="button" class="desmos-key" data-insert="0">0</button>
+          <button type="button" class="desmos-key" data-insert=".">.</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="ans">ans</button>
+          <button type="button" class="desmos-key desmos-key-op" data-insert="+">+</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="ln(">ln</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="log(">log</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="e">e</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="!">n!</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert=",">,</button>
+          <button type="button" id="btn-backspace" class="desmos-key desmos-key-fn" aria-label="Hapus karakter">⌫</button>
+          <button type="button" id="btn-equals" class="desmos-key desmos-key-enter" aria-label="Hitung hasil">⏎</button>
+        </div>
+
+        <!-- Functions Keypad -->
+        <div id="keypad-func" class="desmos-keypad desmos-keypad-func hidden">
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="sin(">sin</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="cos(">cos</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="tan(">tan</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="mean(">mean</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="stdev(">stdev</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="asin(">sin⁻¹</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="acos(">cos⁻¹</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="atan(">tan⁻¹</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="nPr(">nPr</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="nCr(">nCr</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="exp(">eˣ</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="10^(">10ˣ</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="cbrt(">³√</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="round(">round</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="floor(">floor</button>
+
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="ceil(">ceil</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="ln(">ln</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="log(">log</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="abs(">|a|</button>
+          <button type="button" class="desmos-key desmos-key-fn" data-insert="π">π</button>
+        </div>
+      </section>
     </main>
+
+    <nav class="mobile-bottom-bar no-print" aria-label="Navigasi Mobile">
+      <a href="../dashboard.html" class="mobile-tab-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        </svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="acak-kelompok.html" class="mobile-tab-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+        </svg>
+        <span>Kelompok</span>
+      </a>
+      <a href="kalkulator.html" class="mobile-tab-item is-active" aria-current="page">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="2" width="16" height="20" rx="2" />
+          <line x1="8" y1="6" x2="16" y2="6" />
+        </svg>
+        <span>Kalkulator</span>
+      </a>
+      <a href="../index.html" class="mobile-tab-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+        <span>Workspace</span>
+      </a>
+    </nav>
   </div>
 
-  <!-- Desmos Scientific Calculator API (Key loaded from .env via /api/config) -->
-  <script src="../assets/js/config.js"></script>
-  <script>
-    (async function () {
-      const API_BASE = ((window.APP_CONFIG && window.APP_CONFIG.API_BASE_URL) || '').replace(/\/+$/, '');
-      const savedTheme = localStorage.getItem('acak_kelompok_theme_v1') || 'light';
-      document.documentElement.setAttribute('data-theme', savedTheme);
-
-      const elt = document.getElementById('calculator');
-      let calculator = null;
-
-      const themeBtn = document.getElementById('btn-calc-theme');
-      if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-          const current = document.documentElement.getAttribute('data-theme') || 'light';
-          const next = current === 'dark' ? 'light' : 'dark';
-          document.documentElement.setAttribute('data-theme', next);
-          localStorage.setItem('acak_kelompok_theme_v1', next);
-          if (calculator) {
-            calculator.updateSettings({ invertedColors: next === 'dark' });
-          }
-        });
-      }
-
-      let apiKey = ((window.APP_CONFIG && window.APP_CONFIG.DESMOS_API_KEY) || '').trim();
-      const host = window.location.hostname;
-      if (!apiKey && (API_BASE || host === 'localhost' || host === '127.0.0.1')) {
-        try {
-          const res = await fetch(`${API_BASE}/api/config`, { cache: 'no-store' });
-          const contentType = res.headers.get('content-type') || '';
-          if (res.ok && contentType.includes('application/json')) {
-            const config = await res.json();
-            apiKey = (config.desmosApiKey || '').trim();
-          }
-        } catch {
-          // Abaikan jika server lokal tidak aktif
-        }
-      }
-
-      if (!apiKey) {
-        elt.innerHTML = '<p style="padding:1.5rem;text-align:center;">DESMOS_API_KEY belum diatur. Isi di <code>.env</code> (lokal) atau GitHub Secrets (GitHub Pages).</p>';
-        return;
-      }
-
-      const script = document.createElement('script');
-      script.src = 'https://www.desmos.com/api/v1.12/calculator.js?apiKey=' + encodeURIComponent(apiKey);
-      script.onload = function () {
-        const activeTheme = document.documentElement.getAttribute('data-theme') || 'light';
-        calculator = Desmos.ScientificCalculator(elt, {
-          invertedColors: activeTheme === 'dark'
-        });
-      };
-      script.onerror = function () {
-        elt.innerHTML = '<p style="padding:1.5rem;text-align:center;">Gagal memuat script Desmos Scientific Calculator.</p>';
-      };
-      document.body.appendChild(script);
-    })();
-  </script>
+  <script src="../assets/js/kalkulator.js"></script>
 </body>
 
 </html>
-
